@@ -113,20 +113,27 @@
       transform: translateY(-1px);
     }
 
-    /* Clean Typographic Recipe Cards */
+    /* Clean Typographic & Photo Recipe Cards */
     .recipe-card {
       background-color: var(--card, #FFFFFF);
       border: 1.5px solid var(--border, #E2DBD0);
-      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+      transition: transform 0.2s cubic-bezier(.22,1,.36,1), box-shadow 0.2s ease, border-color 0.2s ease;
     }
     .recipe-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.14);
+      transform: translateY(-3px);
+      box-shadow: 0 14px 28px -12px rgba(5, 122, 85, 0.18), 0 4px 10px -4px rgba(0, 0, 0, 0.06);
       border-color: #059669;
     }
     .recipe-card.is-selected {
       border-color: #057A55;
-      box-shadow: 0 0 0 2px rgba(5, 122, 85, 0.25), 0 10px 22px -10px rgba(5, 122, 85, 0.22);
+      box-shadow: 0 0 0 2px rgba(5, 122, 85, 0.28), 0 12px 24px -10px rgba(5, 122, 85, 0.24);
+    }
+    .col-card {
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .col-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.12);
     }
 
     .mag-cover-shelf {
@@ -356,13 +363,16 @@
         </div>
       </div>
 
-      <!-- COLECCIONES DESTACADAS (CLEAN TYPOGRAPHIC GRID — NO DISH PHOTOS) -->
+      <!-- COLECCIONES RÁPIDAS (MODERNAS CON CONTEO EN VIVO) -->
       <div id="collectionsSection" class="space-y-2.5">
         <div class="flex flex-wrap items-baseline justify-between gap-2 px-0.5">
-          <h2 class="font-editorial text-lg font-bold">Colecciones rápidas</h2>
-          <span class="text-xs surf-muted">Toca cualquier colección para filtrar</span>
+          <div class="flex items-center gap-2">
+            <h2 class="font-editorial text-lg font-bold">Colecciones rápidas</h2>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold tm-emerald-soft">1 toque</span>
+          </div>
+          <span class="text-xs surf-muted">Toca cualquiera para filtrar al instante</span>
         </div>
-        <div id="collectionsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+        <div id="collectionsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5"></div>
       </div>
 
       <!-- ALL 11 CATEGORIES (WRAPPING — EVERY SINGLE ONE FROM PANES ONWARDS 100% VISIBLE & CLICKABLE) -->
@@ -420,16 +430,19 @@
         </div>
       </div>
 
-      <!-- Results Header & Reset -->
-      <div class="flex flex-wrap items-center justify-between gap-2 px-0.5">
-        <div class="flex items-baseline gap-2 flex-wrap">
-          <h2 id="gridHeading" class="font-editorial text-lg sm:text-xl font-bold">Todas las recetas TM31</h2>
-          <span id="resultsCount" class="text-xs font-semibold surf-muted"></span>
+      <!-- Results Header, Active Filter Chips & Reset -->
+      <div class="space-y-2 px-0.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-baseline gap-2 flex-wrap">
+            <h2 id="gridHeading" class="font-editorial text-lg sm:text-xl font-bold">Todas las recetas TM31</h2>
+            <span id="resultsCount" class="text-xs font-semibold surf-muted"></span>
+          </div>
+          <button id="resetFiltersBtn" type="button"
+            class="hidden px-3.5 py-1.5 rounded-full text-xs font-bold tm-terra-soft cursor-pointer">
+            × Limpiar filtros
+          </button>
         </div>
-        <button id="resetFiltersBtn" type="button"
-          class="hidden px-3.5 py-1.5 rounded-full text-xs font-bold tm-terra-soft cursor-pointer">
-          × Limpiar filtros
-        </button>
+        <div id="activeFiltersBar" class="hidden flex flex-wrap items-center gap-1.5"></div>
       </div>
 
       <!-- CLEAN TYPOGRAPHIC RECIPE GRID (NO DISH PHOTOS) -->
@@ -856,6 +869,11 @@
     </div>
   </div>
 
+  <!-- Floating Scroll-to-Top Button -->
+  <button id="scrollTopBtn" type="button" aria-label="Subir arriba"
+    class="hidden fixed bottom-20 md:bottom-6 right-4 z-30 w-10 h-10 rounded-full surf-card border surf-border shadow-lg flex items-center justify-center text-sm font-bold hover:border-[#059669] transition cursor-pointer no-print"
+    title="Volver arriba">↑</button>
+
   <!-- Toast Container (top-right below header) -->
   <div id="toastContainer" class="fixed top-16 sm:top-20 right-3 sm:right-5 z-50 flex flex-col items-end gap-2 pointer-events-none"></div>
 
@@ -925,14 +943,18 @@
     const WEB_PORTALS = ['Todos', 'Velocidad Cuchara', 'Cookpad', 'Directo al Paladar', 'PequeRecetas', 'ThermoRecetas', 'MisThermorecetas', 'Webos Fritos', 'Telegram (@recetariothermomix)'];
 
     const COLLECTIONS = [
-      { id: 'topweb',  icon: '★',  title: 'Top Internet',     subtitle: `${WEB_RECIPES.length} más valoradas`, accent: '#B45309', apply: () => { state.source = 'web'; } },
-      { id: 'quick',   icon: '⚡', title: 'Listas en ≤20 min', subtitle: 'Comidas exprés',    accent: '#057A55', apply: () => { state.maxTime = '20'; } },
-      { id: 'panes',   icon: '🥖', title: 'Panes y masas',     subtitle: 'Horno y Espiga',    accent: '#A16207', apply: () => { state.category = 'Panes y masas'; } },
-      { id: 'varoma',  icon: '💨', title: 'Cocina en Varoma',  subtitle: 'Vapor saludable',   accent: '#0369A1', apply: () => { state.tag = 'Varoma'; } },
-      { id: 'postres', icon: '🍰', title: 'Tartas y dulces',   subtitle: 'Repostería TM31',   accent: '#BE185D', apply: () => { state.category = 'Postres y dulces'; } },
-      { id: 'cuchara', icon: '🍲', title: 'Guisos y cuchara',  subtitle: 'Legumbres y verduras', accent: '#15803D', apply: () => { state.category = 'Verduras y legumbres'; } },
-      { id: 'light',   icon: '🥗', title: 'Ligeras y sanas',   subtitle: 'Control de peso',   accent: '#0F766E', apply: () => { state.tag = 'Ligera'; } },
-      { id: 'navidad', icon: '🎄', title: 'Especial Navidad',  subtitle: 'Menús festivos',    accent: '#991B1B', apply: () => { state.tag = 'Navidad'; } }
+      { id: 'topweb',   icon: '★',  title: 'Top Internet',     subtitle: 'Web y Telegram',      accent: '#B45309', countFn: r => r.isWeb,                              apply: () => { state.source = 'web'; } },
+      { id: 'cookpad',  icon: '👩‍🍳', title: 'Cookpad TM31',     subtitle: 'Recetas caseras',     accent: '#D97706', countFn: r => r.src === 'Cookpad',                apply: () => { state.srcFilter = 'Cookpad'; } },
+      { id: 'vc',       icon: '🥄', title: 'Velocidad Cuchara',subtitle: 'Blog de referencia',  accent: '#057A55', countFn: r => r.src === 'Velocidad Cuchara',      apply: () => { state.srcFilter = 'Velocidad Cuchara'; } },
+      { id: 'telegram', icon: '✈️', title: 'Telegram',         subtitle: '@recetariothermomix', accent: '#0284C7', countFn: r => (r.g || []).includes('Telegram'),   apply: () => { state.tag = 'Telegram'; } },
+      { id: 'quick',    icon: '⚡', title: 'Exprés ≤20 min',   subtitle: 'Sin esperas',         accent: '#057A55', countFn: r => r.mn && r.mn <= 20,                 apply: () => { state.maxTime = '20'; } },
+      { id: 'varoma',   icon: '💨', title: 'Cocina en Varoma', subtitle: 'Vapor saludable',     accent: '#0369A1', countFn: r => (r.g || []).includes('Varoma'),     apply: () => { state.tag = 'Varoma'; } },
+      { id: 'panes',    icon: '🥖', title: 'Panes y masas',    subtitle: 'Horno y Espiga',      accent: '#A16207', countFn: r => r.c === 'Panes y masas',            apply: () => { state.category = 'Panes y masas'; } },
+      { id: 'postres',  icon: '🍰', title: 'Tartas y dulces',  subtitle: 'Repostería TM31',     accent: '#BE185D', countFn: r => r.c === 'Postres y dulces',         apply: () => { state.category = 'Postres y dulces'; } },
+      { id: 'cuchara',  icon: '🍲', title: 'Guisos y cuchara', subtitle: 'Legumbres y verduras',accent: '#15803D', countFn: r => r.c === 'Verduras y legumbres',     apply: () => { state.category = 'Verduras y legumbres'; } },
+      { id: 'light',    icon: '🥗', title: 'Ligeras y sanas',  subtitle: 'Control de peso',     accent: '#0F766E', countFn: r => (r.g || []).includes('Ligera'),     apply: () => { state.tag = 'Ligera'; } },
+      { id: 'navidad',  icon: '🎄', title: 'Especial Navidad', subtitle: 'Menús festivos',      accent: '#991B1B', countFn: r => (r.g || []).includes('Navidad'),    apply: () => { state.tag = 'Navidad'; } },
+      { id: 'photos',   icon: '📸', title: 'Con foto real',    subtitle: 'Platos ilustrados',   accent: '#6D28D9', countFn: r => !!r.img,                            apply: () => { state.onlyPhotos = true; } }
     ];
 
     // Popular quick-tap ingredients + vocabulary for autocomplete
@@ -1482,17 +1504,24 @@
     function renderCollections() {
       $('collectionsGrid').innerHTML = COLLECTIONS.map(col => {
         const active = state.activeCol === col.id;
+        const cnt = col.countFn ? RECIPES.filter(col.countFn).length : 0;
         return `
         <button type="button" data-col="${col.id}"
-          class="rounded-2xl p-3.5 text-left flex items-center gap-3 border-2 transition cursor-pointer ${
-            active ? 'tm-emerald-bg border-transparent shadow-sm' : 'surf-card surf-border hover:border-[#059669]'
+          class="col-card rounded-2xl p-3 text-left flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5 border-2 transition cursor-pointer ${
+            active ? 'tm-emerald-bg border-transparent shadow-md' : 'surf-card surf-border hover:border-[#059669]'
           }">
-          <span class="w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0 ${active ? 'bg-white/20 text-white' : 'surf-sec'}" style="${active ? '' : `color:${col.accent}`}">
-            ${col.icon}
-          </span>
-          <div class="min-w-0">
-            <div class="font-editorial text-sm font-bold leading-tight truncate">${esc(col.title)}</div>
-            <div class="text-xs truncate ${active ? 'text-emerald-100' : 'surf-muted'}">${esc(col.subtitle)}</div>
+          <div class="flex items-center justify-between sm:contents">
+            <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-base sm:text-lg shrink-0 ${active ? 'bg-white/20 text-white' : 'surf-sec'}" style="${active ? '' : `color:${col.accent}`}">
+              ${col.icon}
+            </span>
+            <span class="sm:hidden px-2 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${active ? 'bg-white/25 text-white' : 'surf-sec surf-muted'}">${cnt}</span>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-editorial text-[13px] sm:text-sm font-bold leading-snug">${esc(col.title)}</span>
+              <span class="hidden sm:inline-flex px-1.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${active ? 'bg-white/25 text-white' : 'surf-sec surf-muted'}">${cnt}</span>
+            </div>
+            <div class="text-[11px] sm:text-xs truncate ${active ? 'text-emerald-100' : 'surf-muted'}">${esc(col.subtitle)}</div>
           </div>
         </button>`;
       }).join('');
@@ -1505,6 +1534,7 @@
           if (state.activeCol === id) { resetAllFilters(); return; }
           state.search = ''; $('searchInput').value = '';
           state.source = 'all'; state.category = 'Todas'; state.magId = ''; state.maxTime = ''; state.tag = '';
+          state.srcFilter = ''; state.onlyPhotos = false;
           state.activeCol = id;
           col.apply();
           state.pageLimit = 36;
@@ -1553,6 +1583,8 @@
       for (const r of RECIPES) {
         if (state.source === 'web' && !r.isWeb) continue;
         if (state.source === 'mag' && r.isWeb) continue;
+        if (state.srcFilter && r.src !== state.srcFilter) continue;
+        if (state.onlyPhotos && !r.img) continue;
         if (state.category !== 'Todas' && r.c !== state.category) continue;
         if (state.magId === 'WEB_ALL' && !r.isWeb) continue;
         else if (state.magId && state.magId !== 'WEB_ALL' && r.m !== state.magId) continue;
@@ -1605,11 +1637,11 @@
 
       state.filtered = list;
 
-      const hasFilter = Boolean(q || state.incIngs.length || state.exclIngs.length || state.source !== 'all' || state.category !== 'Todas' || state.magId || state.maxTime || state.tag);
+      const hasFilter = Boolean(q || state.incIngs.length || state.exclIngs.length || state.source !== 'all' || state.srcFilter || state.onlyPhotos || state.category !== 'Todas' || state.magId || state.maxTime || state.tag);
       $('resetFiltersBtn').classList.toggle('hidden', !hasFilter);
       $('clearSearchBtn').classList.toggle('hidden', !state.search);
 
-      const activeFilterCount = [state.magId, state.maxTime, state.tag, state.source !== 'all' ? '1' : ''].filter(Boolean).length;
+      const activeFilterCount = [state.magId, state.maxTime, state.tag, state.srcFilter, state.onlyPhotos ? '1' : '', state.source !== 'all' ? '1' : ''].filter(Boolean).length;
       $('mobileFilterCount').textContent = activeFilterCount;
       $('mobileFilterCount').classList.toggle('hidden', activeFilterCount === 0);
 
@@ -1620,6 +1652,8 @@
           : `Recetas con ${state.incIngs.join(state.ingMode === 'all' ? ' + ' : ' o ')}`;
       }
       else if (state.activeCol) heading = COLLECTIONS.find(c => c.id === state.activeCol)?.title || heading;
+      else if (state.srcFilter) heading = `${state.srcFilter} (TM31)`;
+      else if (state.onlyPhotos) heading = 'Recetas con foto real (TM31)';
       else if (state.source === 'web') heading = state.category === 'Todas' ? '★ Top Internet (TM31)' : `★ Top Internet · ${state.category}`;
       else if (state.category !== 'Todas') heading = `${state.category} (TM31)`;
       else if (state.magId && state.magId !== 'WEB_ALL') heading = `Revista ${MAG_MAP[state.magId]?.issue || ''}`;
@@ -1629,7 +1663,46 @@
       $('resultsCount').textContent = `${list.length} ${list.length === 1 ? 'receta' : 'recetas'}`;
       $('emptyTryAnyBtn').classList.toggle('hidden', !(state.incIngs.length > 0 && (state.ingMode === 'all' || state.ingMode === 'only')));
 
+      renderActiveFiltersBar();
       renderRecipeGrid();
+    }
+
+    function renderActiveFiltersBar() {
+      const chips = [];
+      if (state.search.trim()) chips.push({ key: 'search', label: `🔍 «${state.search.trim()}»` });
+      if (state.source !== 'all') chips.push({ key: 'source', label: state.source === 'web' ? '★ Solo Internet' : '📚 Solo Revistas' });
+      if (state.srcFilter) chips.push({ key: 'srcFilter', label: `Portal: ${state.srcFilter}` });
+      if (state.onlyPhotos) chips.push({ key: 'onlyPhotos', label: '📸 Con foto real' });
+      if (state.category !== 'Todas') chips.push({ key: 'category', label: `Categoría: ${state.category}` });
+      if (state.magId) chips.push({ key: 'magId', label: `Libro: ${MAG_MAP[state.magId]?.issue || 'Top Internet'}` });
+      if (state.maxTime) chips.push({ key: 'maxTime', label: `⏱ ≤${state.maxTime} min` });
+      if (state.tag) chips.push({ key: 'tag', label: `🏷 ${state.tag}` });
+
+      const bar = $('activeFiltersBar');
+      bar.classList.toggle('hidden', chips.length === 0);
+      if (chips.length) {
+        bar.innerHTML = chips.map(c => `
+          <button type="button" data-clear-f="${c.key}"
+            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold surf-card border surf-border hover:border-rose-400 cursor-pointer">
+            <span>${esc(c.label)}</span>
+            <span class="font-bold text-rose-500">×</span>
+          </button>`).join('');
+        bar.querySelectorAll('[data-clear-f]').forEach(b => {
+          b.addEventListener('click', () => {
+            const k = b.dataset.clearF;
+            if (k === 'search') { state.search = ''; $('searchInput').value = ''; }
+            else if (k === 'source') state.source = 'all';
+            else if (k === 'srcFilter') state.srcFilter = '';
+            else if (k === 'onlyPhotos') state.onlyPhotos = false;
+            else if (k === 'category') state.category = 'Todas';
+            else if (k === 'magId') state.magId = '';
+            else if (k === 'maxTime') state.maxTime = '';
+            else if (k === 'tag') state.tag = '';
+            state.activeCol = '';
+            syncFiltersToUI(); renderSourceButtons(); renderCollections(); renderCategoryStrip(); applyFilters();
+          });
+        });
+      }
     }
 
     function renderRecipeGrid() {
@@ -2272,10 +2345,16 @@
       state.incIngs = []; state.exclIngs = []; state.ingMode = 'all';
       $('ingSearchInput').value = ''; $('exclIngInput').value = '';
       state.source = 'all'; state.category = 'Todas'; state.activeCol = '';
+      state.srcFilter = ''; state.onlyPhotos = false;
       state.magId = ''; state.maxTime = ''; state.tag = '';
       state.pageLimit = 36;
       syncFiltersToUI(); renderIngredientFinderUI(); renderSourceButtons(); renderCollections(); renderCategoryStrip(); applyFilters();
     }
+
+    $('scrollTopBtn').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    window.addEventListener('scroll', () => {
+      $('scrollTopBtn').classList.toggle('hidden', window.scrollY < 500);
+    }, { passive: true });
 
     // Ingredient Finder Events + Live Autocomplete
     $('ingModeAllBtn').addEventListener('click', () => { state.ingMode = 'all'; renderIngredientFinderUI(); applyFilters(); });
