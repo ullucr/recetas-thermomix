@@ -305,10 +305,20 @@
             <h2 class="font-editorial text-base sm:text-lg font-bold">¿Qué ingredientes tienes en casa?</h2>
           </div>
           <!-- Match mode toggle -->
-          <div class="inline-flex items-center surf-sec p-0.5 rounded-full border surf-border text-xs" role="group" aria-label="Modo de coincidencia de ingredientes">
+          <div class="flex flex-wrap items-center surf-sec p-0.5 rounded-2xl sm:rounded-full border surf-border text-xs gap-0.5" role="group" aria-label="Modo de coincidencia de ingredientes">
             <button id="ingModeAllBtn" type="button" class="px-3 py-1 rounded-full font-bold cursor-pointer">Contiene TODOS</button>
             <button id="ingModeAnyBtn" type="button" class="px-3 py-1 rounded-full font-bold cursor-pointer">Cualquiera (ranking)</button>
+            <button id="ingModeOnlyBtn" type="button" class="px-3 py-1 rounded-full font-bold cursor-pointer">✓ Solo lo que tengo</button>
           </div>
+        </div>
+
+        <!-- Pantry staples option when 'Solo lo que tengo' is active -->
+        <div id="onlyModeBar" class="hidden flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-2xl tm-emerald-soft text-xs">
+          <label class="inline-flex items-center gap-2 font-semibold cursor-pointer">
+            <input id="assumePantryChk" type="checkbox" checked class="w-4 h-4 accent-[#057A55] cursor-pointer" />
+            <span>Asumir básicos en casa (agua, sal, aceite, pimienta, azúcar)</span>
+          </label>
+          <span class="opacity-85">Muestra solo recetas sin ingredientes extra</span>
         </div>
 
         <!-- Add Ingredient + Optional Exclude Row -->
@@ -874,11 +884,13 @@
       const m = MAG_MAP[r.m] || {};
       const isWeb = !!r.web;
       const cleanIngs = (r.ing || []).filter(i => i && !i.startsWith('## '));
-      const ingBlob = normalize(cleanIngs.join(' | '));
+      const normIngs = cleanIngs.map(i => normalize(i));
+      const ingBlob = normIngs.join(' | ');
       return {
         ...r,
         isWeb,
         cleanIngs,
+        normIngs,
         ingBlob,
         sourceLabel: isWeb ? r.src : (m.issue || r.m),
         magIssue: isWeb ? r.src : (m.issue || r.m),
@@ -988,7 +1000,8 @@
       // Ingredient finder state
       incIngs: [],     // array of strings e.g. ['Pollo', 'Calabacín']
       exclIngs: [],    // array of strings e.g. ['Marisco']
-      ingMode: 'all',  // 'all' | 'any'
+      ingMode: 'all',  // 'all' | 'any' | 'only'
+      assumePantry: true,
       category: 'Todas',
       activeCol: '',
       magId: '',
@@ -1113,9 +1126,19 @@
       applyFilters();
     }
 
+    const PANTRY_RE = /\b(agua|sal|pimienta|aceite|azucar|vinagre|hielo|agua mineral|agua caliente|agua fria)\b/;
+    function isPantryStaple(normLine) {
+      // Strip parenthetical notes and check if the core ingredient is a basic pantry staple
+      const stripped = normLine.replace(/\([^)]*\)/g, ' ');
+      return PANTRY_RE.test(stripped);
+    }
+
     function renderIngredientFinderUI() {
       $('ingModeAllBtn').className = `px-3 py-1 rounded-full font-bold cursor-pointer ${state.ingMode === 'all' ? 'tm-emerald-bg shadow-sm' : 'surf-muted'}`;
       $('ingModeAnyBtn').className = `px-3 py-1 rounded-full font-bold cursor-pointer ${state.ingMode === 'any' ? 'tm-emerald-bg shadow-sm' : 'surf-muted'}`;
+      $('ingModeOnlyBtn').className = `px-3 py-1 rounded-full font-bold cursor-pointer ${state.ingMode === 'only' ? 'tm-emerald-bg shadow-sm' : 'surf-muted'}`;
+      $('onlyModeBar').classList.toggle('hidden', state.ingMode !== 'only');
+      $('assumePantryChk').checked = !!state.assumePantry;
 
       const hasChips = state.incIngs.length > 0 || state.exclIngs.length > 0;
       const wrap = $('activeIngChipsWrap');
@@ -1352,7 +1375,9 @@
             <!-- Matched Ingredients Badge (when searching by ingredients!) -->
             ${matched.length ? `
             <div class="px-2.5 py-1.5 rounded-xl tm-emerald-soft text-xs font-semibold leading-snug">
-              ✓ Coincide (${matched.length}/${state.incIngs.length}): ${esc(matched.join(', '))}
+              ${state.ingMode === 'only'
+                ? `✓ ¡100% con lo que tienes! (${esc(matched.join(', '))})`
+                : `✓ Coincide (${matched.length}/${state.incIngs.length}): ${esc(matched.join(', '))}`}
             </div>` : `
             <p data-open="${esc(r.id)}" class="text-xs surf-muted line-clamp-2 cursor-pointer leading-relaxed">
               ${esc(ingPreview)}${r.cleanIngs.length > 4 ? '…' : ''}
@@ -1544,6 +1569,15 @@
           matched = state.incIngs.filter(inc => ingredientMatches(r.ingBlob, inc));
           if (state.ingMode === 'all' && matched.length !== state.incIngs.length) continue;
           if (state.ingMode === 'any' && matched.length === 0) continue;
+          if (state.ingMode === 'only') {
+            if (matched.length === 0) continue;
+            const missing = r.normIngs.filter(line => {
+              if (state.incIngs.some(inc => ingredientMatches(line, inc))) return false;
+              if (state.assumePantry && isPantryStaple(line)) return false;
+              return true;
+            });
+            if (missing.length > 0) continue;
+          }
         }
         r._matchedIngs = matched;
         list.push(r);
@@ -1580,7 +1614,11 @@
       $('mobileFilterCount').classList.toggle('hidden', activeFilterCount === 0);
 
       let heading = 'Todas las recetas TM31';
-      if (state.incIngs.length) heading = `Recetas con ${state.incIngs.join(state.ingMode === 'all' ? ' + ' : ' o ')}`;
+      if (state.incIngs.length) {
+        heading = state.ingMode === 'only'
+          ? `Recetas solo con ${state.incIngs.join(', ')}`
+          : `Recetas con ${state.incIngs.join(state.ingMode === 'all' ? ' + ' : ' o ')}`;
+      }
       else if (state.activeCol) heading = COLLECTIONS.find(c => c.id === state.activeCol)?.title || heading;
       else if (state.source === 'web') heading = state.category === 'Todas' ? '★ Top Internet (TM31)' : `★ Top Internet · ${state.category}`;
       else if (state.category !== 'Todas') heading = `${state.category} (TM31)`;
@@ -1589,7 +1627,7 @@
 
       $('gridHeading').textContent = heading;
       $('resultsCount').textContent = `${list.length} ${list.length === 1 ? 'receta' : 'recetas'}`;
-      $('emptyTryAnyBtn').classList.toggle('hidden', !(state.incIngs.length > 1 && state.ingMode === 'all'));
+      $('emptyTryAnyBtn').classList.toggle('hidden', !(state.incIngs.length > 0 && (state.ingMode === 'all' || state.ingMode === 'only')));
 
       renderRecipeGrid();
     }
@@ -2242,6 +2280,8 @@
     // Ingredient Finder Events + Live Autocomplete
     $('ingModeAllBtn').addEventListener('click', () => { state.ingMode = 'all'; renderIngredientFinderUI(); applyFilters(); });
     $('ingModeAnyBtn').addEventListener('click', () => { state.ingMode = 'any'; renderIngredientFinderUI(); applyFilters(); });
+    $('ingModeOnlyBtn').addEventListener('click', () => { state.ingMode = 'only'; renderIngredientFinderUI(); applyFilters(); });
+    $('assumePantryChk').addEventListener('change', e => { state.assumePantry = !!e.target.checked; applyFilters(); });
 
     $('addIngForm').addEventListener('submit', e => {
       e.preventDefault();
