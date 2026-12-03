@@ -1,7 +1,7 @@
 {
   "name": "Recetario Thermomix TM31",
   "short_name": "Recetas TM31",
-  "description": "1.469 recetas paso a paso para Thermomix TM31 con buscador por ingredientes y lista de la compra.",
+  "description": "1.250 recetas paso a paso para Thermomix TM31 con buscador por ingredientes y lista de la compra.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
